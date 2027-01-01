@@ -1,4 +1,4 @@
-data: C:\Users\stats\OneDrive\Desktop\AI_ROI_Validator_submission\data\mistral_v01_v02_paired.csv (28,659 paired questions; 29,978 rows incl. GSM8K answer length)
+data: data/mistral_v01_v02_paired.csv (28,659 paired questions; 29,978 rows incl. GSM8K answer length)
 
 ======================================================================================
  A. Release review: Mistral-7B-Instruct v0.1 -> v0.2 (B=4000, BH, seed=1)
@@ -23,7 +23,7 @@ data: C:\Users\stats\OneDrive\Desktop\AI_ROI_Validator_submission\data\mistral_v
   GSM8K              1319       0.24           3,162                  2,437      23%
   TruthfulQA mc2      817       0.64           3,320                  1,180      64%
   (closed-form paired-difference sample size using each task's observed per-question
-   variances; 'r=0' is the independence assumption the TAE-2026 planner used)
+   variances; 'r=0' is the independence assumption the original planner used)
 
 ======================================================================================
  C. 57 MMLU subjects as separate small evals (B=4000, seed=1)

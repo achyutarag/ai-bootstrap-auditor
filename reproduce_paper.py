@@ -93,7 +93,7 @@ def section_bh_sidedness(full):
         single = AIBootstrapAuditor("m", "increase").audit(b, a, n_iterations=B, seed=1)
         bh = AuditBatch(correction_method="benjamini_hochberg").add_metric("m", b, a)
         disagree += single["status"] != bh.run(n_iterations=B, verbose=False, seed=1)[0]["status"]
-    print(f"  disagreements: {disagree}/{n_sets}   (TAE-2026 code: 49/400, BH more liberal)")
+    print(f"  disagreements: {disagree}/{n_sets}   (original version: 49/400, BH more liberal)")
 
 
 # --- Section 4.1: calibration ------------------------------------------------
@@ -141,7 +141,7 @@ def section_table1(full):
               f"closed-form n={closed_form_n(0.70, 0.73, pearson):.0f}  ({time.perf_counter() - t0:.0f}s)")
 
 
-# --- Reviewer XfWC-W2: REVIEW -> retest inflation ----------------------------
+# --- REVIEW -> retest inflation ----------------------------------------------
 
 def section_retest(full):
     trials = 2000 if full else 600
@@ -162,7 +162,7 @@ def section_retest(full):
         print(f"  up to {looks:>2} looks: {rate(fp, trials)}   (nominal single look: 2.5%)")
 
 
-# --- Reviewer XfWC-W4: small-n coverage near the floor -----------------------
+# --- Small-n coverage near the floor -----------------------------------------
 
 def section_floor(full):
     trials = 2000 if full else 600

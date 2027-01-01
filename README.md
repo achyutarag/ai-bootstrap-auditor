@@ -5,17 +5,83 @@
 
 **Live app:** https://ai-bootstrap-auditor.streamlit.app (no install needed)
 
+## Quickstart: gate a release in CI
+
+With one row per evaluation item (old and new scores side by side), this pytest test fails the build
+unless the change is a clean GO. It is [`examples/test_release_gate.py`](./examples/test_release_gate.py),
+verbatim:
+
+```python
+import pandas as pd
+from ai_bootstrap_auditor import AuditBatch
+
+# CI release gate: pytest fails the build unless GO
+def test_release_gate():
+    df = pd.read_csv("eval_results.csv")  # 1 row/item
+    batch = AuditBatch(
+        correction_method="benjamini_hochberg")
+    batch.add_metric(
+        "accuracy", df.acc_old, df.acc_new)
+    batch.add_guardrail(
+        "answer_words", df.words_old, df.words_new,
+        guard_direction="not_increase", margin=2.9)
+    batch.run(seed=0)
+    gate = batch.decision()  # GO / HOLD / NO-GO
+    assert gate["decision"] == "GO", gate["reasons"]
+```
+
+Details and the decision rule are under [Use as a CI release gate](#use-as-a-ci-release-gate).
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23524033.svg)](https://doi.org/10.5281/zenodo.23524033)
 
 A statistical auditing tool for AI/ML evaluation results. Paste before/after numbers in, get a plain-English verdict — backed by paired bootstrap resampling implemented from scratch, not a black-box stats library — instead of a raw p-value nobody on a cross-functional team can interpret.
 
 ---
 
-## The problem this solves
+## Why this exists
 
-Teams ship AI changes on evidence that doesn't hold up. Run an eval on 50 queries, see a small lift, and ship — without realizing that lift could be nothing more than random sampling noise. This tool exists to catch that, before it costs real money.
+Picture Dana, an ML engineer who owns the release check for an LLM feature. Someone opens a pull
+request that changes the prompt. On the team's 200-item golden set, accuracy goes up 3 points, and
+the answers get a lot longer. (This example is invented; the real one follows.) Should the check pass?
 
-While building it, that exact failure mode was found *inside the tool itself*: a single data point could produce a confident "GO" verdict with "0% chance of noise." That bug — how it was found, fixed, and verified — is as much a part of this project as the statistics are. See [`ai_bootstrap_auditor.py`](./ai_bootstrap_auditor.py) for the full validation logic and typed exception hierarchy that now prevents it.
+Two things make that hard. First, 200 items is not many: run the same comparison on a different 200
+and the 3 points could shrink to zero. Second, Dana isn't watching one number. Dana cares about
+accuracy, and also about answers not getting slower, costlier or less safe.
+
+This tool answers the question the way I think Dana would want it answered. Dana gives it per-item
+scores for the old and new versions, and it returns a verdict for each metric:
+
+- **Core metrics** are what the change is supposed to improve, such as accuracy. Each gets **GO**
+  (the gain holds up), **REVIEW** (not enough evidence either way) or **NO-GO** (it got worse).
+- **Guardrails** are things that must not get worse by more than a margin Dana picks, such as answer
+  length or latency. Each gets **PASS**, **FAIL** or **INCONCLUSIVE**. A failed guardrail vetoes the
+  release, however good the core metrics look.
+
+Under the hood, it resamples the items thousands of times (a paired bootstrap) to see how much the
+result could move by chance. When you check many metrics at once, some look like wins by luck;
+Bonferroni and Benjamini-Hochberg corrections keep that false-win rate down.
+
+**A real example.** I ran it on public per-question results for Mistral-7B-Instruct v0.1 and v0.2
+(28,659 questions). The five core benchmarks cover science questions (ARC), everyday common sense
+(HellaSwag, Winogrande), a broad knowledge test (MMLU) and grade-school math word problems (GSM8K).
+All five improved, and all five were GO. Accuracy alone says ship.
+
+But the average GSM8K answer grew from 29.3 to 57.9 words. I had set a guardrail that answers may
+grow by at most 10% (2.9 words), so the verdict was **NO-GO**. That margin is my choice, and it is
+an input (`margin=2.9` in the quickstart above). The verdict depends on it: the length guardrail fails
+for any margin below about 27 words, the low end of the measured growth. Longer answers may also be
+the step-by-step reasoning that raised accuracy. So the NO-GO doesn't show v0.2 was a bad release. It
+shows that, under a length limit a team had written down in advance, the check would have stopped it
+and said why. Full numbers are in
+[`results/real_data_case_study_full.txt`](./results/real_data_case_study_full.txt).
+
+I also tested the tool itself, since a statistics tool has no answer key. Checks against simulated
+data with known answers, consistency rules and exact tests found five defects and one usage risk in
+my own code, which are fixed and covered by regression tests. What it still gets wrong is listed
+under [Limitations](#limitations).
+
+I wrote this with help from an AI coding assistant (Anthropic's Claude), under my direction. I
+checked the results, and every reported number is regenerated by the scripts in this repository.
 
 ## What's in the app
 
@@ -70,7 +136,7 @@ python reproduce_paper.py --full  # paper-grade trial counts (slow)
 ```
 
 `tests/test_regressions.py` checks each defect reported in the paper against both the fixed code and the
-original TAE-2026 submission (`legacy/ai_bootstrap_auditor_tae2026.py`), so each test is shown to catch the
+original submitted version (`legacy/ai_bootstrap_auditor_original.py`), so each test is shown to catch the
 defect, not only to pass on the fix. `tests/test_metamorphic.py` holds invariants that need no ground truth
 (a batch of one equals a single audit; correction never demotes a NO-GO or adds a GO; goal-mirror and
 unit-change invariance).
@@ -97,6 +163,14 @@ batch work without downloading anything. Source: archived Open LLM Leaderboard v
 
 Correction defaults: the library's `AuditBatch` defaults to Bonferroni; the app's Batch Review tab defaults
 to Benjamini-Hochberg. Both treat GO as a one-sided test at alpha/2 (2.5% at 95% confidence).
+
+## Limitations
+
+- Percentile bootstrap intervals under-cover at small n. Measured coverage of the nominal 95% interval: 87% at n=10, and for lognormal (skewed) data 92.2% at n=50, 93.1% at n=100, 93.7% at n=200 ([`results/floor_full.txt`](./results/floor_full.txt)).
+- Guardrails do not yet use the exact test for yes/no data.
+- Repeated re-testing is counted and warned about, not sequentially corrected.
+- Benjamini-Hochberg assumes independent or positively dependent metrics; the tool does not verify this.
+- The case study covers one model pair, and answer length is only a proxy for cost.
 
 ## A note on rigor
 

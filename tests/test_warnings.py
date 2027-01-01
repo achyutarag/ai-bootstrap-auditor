@@ -1,4 +1,4 @@
-"""Low-sample warning band (reviewer XfWC-W4) and retest tracking (XfWC-W2)."""
+"""Low-sample warning band and retest tracking."""
 import numpy as np
 import pytest
 

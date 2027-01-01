@@ -93,7 +93,7 @@ def test_calibration_target_is_one_sided():
 
 
 def test_calibration_check_detects_doubled_false_positive_rate():
-    # 100/2000 = 5% observed against a 2.5% target: the TAE-2026 tolerance
+    # 100/2000 = 5% observed against a 2.5% target: the original version's tolerance
     # (|obs - exp| < 0.05 vs a 5% target) would have called this calibrated.
     report = HarnessCalibrationSuite()._rate_report(100, 2000, 0.025)
     assert report["well_calibrated"] is False
