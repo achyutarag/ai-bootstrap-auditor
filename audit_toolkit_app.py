@@ -427,7 +427,7 @@ def _generate_verified_demo_batch():
     # The borderline flip case: raw one-sided p ~ 0.008, between Bonferroni's
     # 0.025/5 = 0.005 and BH's rank-2 threshold 2/5 * 0.025 = 0.010, so it is
     # REVIEW under Bonferroni and GO under BH (stable for re-roll seeds 42-46).
-    # Replaces the TAE-2026 case (seed 124, 0.70 -> 0.755, n=120), whose
+    # Replaces the original version's case (seed 124, 0.70 -> 0.755, n=120), whose
     # "flip" only existed because BH then ran at alpha instead of alpha/2.
     m4_b, m4_a = _binomial_pair(133, 0.70, 0.80, 150)
     m5_b, m5_a = _binomial_pair(125, 0.60, 0.605, 300)

@@ -1,6 +1,6 @@
 # raw downloads (re-create with scripts/fetch_real_data.py)
 data/raw/
-# private: anonymized TAE-2026 submission ("Do not distribute") and reviewer comments
+# private: local PDFs and notes
 *.pdf
 reviews/
 # local tooling and caches

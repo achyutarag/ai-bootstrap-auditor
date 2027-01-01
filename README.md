@@ -5,6 +5,33 @@
 
 **Live app:** https://ai-bootstrap-auditor.streamlit.app (no install needed)
 
+## Quickstart: gate a release in CI
+
+With one row per evaluation item (old and new scores side by side), this pytest test fails the build
+unless the change is a clean GO. It is [`examples/test_release_gate.py`](./examples/test_release_gate.py),
+verbatim:
+
+```python
+import pandas as pd
+from ai_bootstrap_auditor import AuditBatch
+
+# CI release gate: pytest fails the build unless GO
+def test_release_gate():
+    df = pd.read_csv("eval_results.csv")  # 1 row/item
+    batch = AuditBatch(
+        correction_method="benjamini_hochberg")
+    batch.add_metric(
+        "accuracy", df.acc_old, df.acc_new)
+    batch.add_guardrail(
+        "answer_words", df.words_old, df.words_new,
+        guard_direction="not_increase", margin=2.9)
+    batch.run(seed=0)
+    gate = batch.decision()  # GO / HOLD / NO-GO
+    assert gate["decision"] == "GO", gate["reasons"]
+```
+
+Details and the decision rule are under [Use as a CI release gate](#use-as-a-ci-release-gate).
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23524033.svg)](https://doi.org/10.5281/zenodo.23524033)
 
 A statistical auditing tool for AI/ML evaluation results. Paste before/after numbers in, get a plain-English verdict — backed by paired bootstrap resampling implemented from scratch, not a black-box stats library — instead of a raw p-value nobody on a cross-functional team can interpret.
@@ -70,7 +97,7 @@ python reproduce_paper.py --full  # paper-grade trial counts (slow)
 ```
 
 `tests/test_regressions.py` checks each defect reported in the paper against both the fixed code and the
-original TAE-2026 submission (`legacy/ai_bootstrap_auditor_tae2026.py`), so each test is shown to catch the
+original submitted version (`legacy/ai_bootstrap_auditor_original.py`), so each test is shown to catch the
 defect, not only to pass on the fix. `tests/test_metamorphic.py` holds invariants that need no ground truth
 (a batch of one equals a single audit; correction never demotes a NO-GO or adds a GO; goal-mirror and
 unit-change invariance).
@@ -97,6 +124,14 @@ batch work without downloading anything. Source: archived Open LLM Leaderboard v
 
 Correction defaults: the library's `AuditBatch` defaults to Bonferroni; the app's Batch Review tab defaults
 to Benjamini-Hochberg. Both treat GO as a one-sided test at alpha/2 (2.5% at 95% confidence).
+
+## Limitations
+
+- Percentile bootstrap intervals under-cover at small n. Measured coverage of the nominal 95% interval: 87% at n=10, and for lognormal (skewed) data 92.2% at n=50, 93.1% at n=100, 93.7% at n=200 ([`results/floor_full.txt`](./results/floor_full.txt)).
+- Guardrails do not yet use the exact test for yes/no data.
+- Repeated re-testing is counted and warned about, not sequentially corrected.
+- Benjamini-Hochberg assumes independent or positively dependent metrics; the tool does not verify this.
+- The case study covers one model pair, and answer length is only a proxy for cost.
 
 ## A note on rigor
 

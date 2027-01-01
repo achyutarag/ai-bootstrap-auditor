@@ -1,7 +1,7 @@
 """
 Real-data case study: Mistral-7B-Instruct v0.1 -> v0.2 on the Open LLM
 Leaderboard v1 tasks (per-question results; see scripts/fetch_real_data.py and
-scripts/build_paired_dataset.py). Answers reviewer xSFC-W2.
+scripts/build_paired_dataset.py).
 
     python scripts/real_data_case_study.py [--fast]
 
@@ -79,7 +79,7 @@ def section_b(df):
         n0, nr = n_needed(0.0), n_needed(r)
         print(f"  {label:<16}{len(b):>7}{r:>11.2f}{n0:>16,.0f}{nr:>23,.0f}{1 - nr / n0:>9.0%}")
     print("  (closed-form paired-difference sample size using each task's observed per-question\n"
-          "   variances; 'r=0' is the independence assumption the TAE-2026 planner used)")
+          "   variances; 'r=0' is the independence assumption the original planner used)")
 
 
 def section_c(df, B):
@@ -137,7 +137,7 @@ if __name__ == "__main__":
     B, reps = (1000, 200) if args.fast else (4000, 1000)
     data = pd.read_csv(PAIRED)
     n_questions = (data.metric != "response_words").sum()  # answer length re-measures GSM8K items
-    print(f"data: {PAIRED} ({n_questions:,} paired questions; {len(data):,} rows incl. GSM8K answer length)")
+    print(f"data: {os.path.relpath(PAIRED, ROOT).replace(os.sep, '/')} ({n_questions:,} paired questions; {len(data):,} rows incl. GSM8K answer length)")
     section_a(data, B)
     section_b(data)
     section_c(data, B)

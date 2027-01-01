@@ -550,8 +550,8 @@ class AuditBatch:
                     # branch below). Correction exists to raise the bar for
                     # claiming a WIN; it must not demote a confident regression
                     # to REVIEW just because the batch grew and the widened CI
-                    # now crosses zero. The TAE-2026 submission described this
-                    # guard but the shipped code lacked it -- see
+                    # now crosses zero. The original submitted version described
+                    # this guard but the shipped code lacked it -- see
                     # tests/test_regressions.py::test_bonferroni_preserves_raw_no_go.
                     raw = AIBootstrapAuditor(
                         metric_name=spec["metric_name"],
@@ -589,7 +589,7 @@ class AuditBatch:
                 # SIDEDNESS: a single audit calls GO iff the lower bound of a
                 # TWO-sided (1 - alpha) CI clears zero, i.e. a ONE-sided test
                 # at alpha/2. p_value here is one-sided, so BH must run at
-                # alpha/2 too. Running it at alpha (the TAE-2026 behavior)
+                # alpha/2 too. Running it at alpha (the original version's behavior)
                 # made a batch of ONE metric twice as liberal as the plain
                 # audit -- caught by the metamorphic check "a batch of size 1
                 # must agree with a single audit" (tests/test_metamorphic.py).
@@ -1035,8 +1035,8 @@ class HarnessCalibrationSuite:
 
     HOW "well_calibrated" IS DECIDED: an exact two-sided binomial test of the
     observed count against the target rate, at level `test_level` (default
-    0.01), with a Clopper-Pearson interval reported alongside. The TAE-2026
-    version used `abs(observed - expected) < 0.05` against a 5% target --
+    0.01), with a Clopper-Pearson interval reported alongside. The original
+    submitted version used `abs(observed - expected) < 0.05` against a 5% target --
     a band of [0%, 10%] that passes a test with half or double its nominal
     false-positive rate. Use n_trials >= 2000 if you want the check to have
     real power to detect ~1-point miscalibration.

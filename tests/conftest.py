@@ -11,11 +11,11 @@ sys.path.insert(0, REPO_ROOT)
 
 @pytest.fixture(scope="session")
 def legacy():
-    """The exact ai_bootstrap_auditor.py submitted to TAE @ NeurIPS 2026, kept
+    """The exact ai_bootstrap_auditor.py as originally submitted, kept
     so regression tests can show they exercise the historical defect, not
     only the fix."""
-    path = os.path.join(REPO_ROOT, "legacy", "ai_bootstrap_auditor_tae2026.py")
-    spec = importlib.util.spec_from_file_location("ai_bootstrap_auditor_tae2026", path)
+    path = os.path.join(REPO_ROOT, "legacy", "ai_bootstrap_auditor_original.py")
+    spec = importlib.util.spec_from_file_location("ai_bootstrap_auditor_original", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
